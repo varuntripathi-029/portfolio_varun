@@ -35,7 +35,11 @@ Layout and interaction feel are modelled on `dhananjaychopra.in`: a rounded left
 | `src/Masonry.tsx` | Packs groups of expandable cards into the shortest slots so no blank space is left when cards open |
 | `src/Search.tsx`, `src/searchEngine.ts` | In-browser semantic search overlay and its engine |
 | `scripts/build-index.mjs` | Builds `public/search-index.json` (content chunks + embeddings) |
-| `src/Terminal.tsx`, `src/quant.ts` | The Paper Hands quant terminal (UI) and its backtest engine |
+| `src/quant.ts` | The Paper Hands backtest engine (pure, tested by `npm run test:quant`) |
+| `src/lab/Lab.tsx` | The Paper Hands overlay: one state for every skin, tabs, scoreboard, race replay, command line |
+| `src/lab/Arena.tsx`, `src/lab/RuleEditor.tsx`, `src/lab/charts.tsx` | The Arena's intro and level map; the Sandbox editor; every chart (race, waterfall, drawdown, histogram, sparkline, in-market strip) |
+| `src/lab/engine.ts`, `src/lab/format.ts` | Pure helpers on top of `quant.ts` (stars, waterfall, crash question, windows for any rule) and number/date formatting. Tested by `npm run test:lab` |
+| `src/ruleLang.ts` | The Sandbox rule language: tokenizer, parser, compiler to signals. No `eval`. Tested by `npm run test:rules` |
 | `scripts/fetch-nifty.mjs` | Downloads the Nifty 50 index-fund NAV history to `public/data/nifty50.json` |
 | `src/components.tsx` | `Collapse`, `Timeline`, `ExpandCard`, `ExpandBanner`, `Shot`, `Reel`, `Words`, `PageHead` |
 | `src/pages/*.tsx` | One component per section, plus `BlogPost` (the only separate route) |
@@ -216,7 +220,7 @@ Colored tiles like Projects and Blogs, packed by `Masonry` with the standard til
 
 ## 9c. Paper Hands (the quant terminal)
 
-An optional "game" reached from a collapsed card named **Paper Hands** (kicker "or play") under "Find me" on the Experience section. The card expands to a short overview and an "Enter the arena" button, which dispatches a `open-lab` window event; `App.tsx` listens and mounts `Terminal.tsx` as a full-screen overlay.
+An optional "game" reached from a collapsed card named **Paper Hands** (kicker "or play") under "Find me" on the Experience section. The card expands to a short overview and an "Enter the arena" button, which dispatches a `open-lab` window event; `App.tsx` listens and mounts `src/lab/Lab.tsx` as a full-screen overlay. A `#rule=...` link also opens it. **The redesign in 9c2 has shipped; where 9c and 9c2 differ, 9c2 and its "As built" notes describe the lab today.** The engine bullets below still hold.
 
 - **Premise:** "Can your trading rule beat buy-and-hold after charges and tax?" The card copy is playful; the terminal itself is deliberately serious.
 - **Data:** real daily NAVs of an index fund tracking the Nifty 50, 2013 to 2026, from AMFI via mfapi.in. It is pulled once by `npm run data` into `public/data/nifty50.json` (about 70 KB). No API, key or network call is made at runtime. Re-run the script to refresh it.
@@ -252,9 +256,9 @@ The lab works and its numbers are tested, but a first-time visitor cannot tell w
 
 ### Status
 
-- [ ] Phase A: game layer on the terminal
-- [ ] Phase B: Arena shell and level map
-- [ ] Phase C: Sandbox (rule language)
+- [x] Phase A: game layer on the terminal (shipped 2026-12-12)
+- [x] Phase B: Arena shell and level map (shipped 2026-12-12)
+- [x] Phase C: Sandbox (rule language) (shipped 2026-12-12)
 
 ### Shared model (all phases)
 
@@ -323,6 +327,20 @@ The lab must look made by a person with taste, for this site, not assembled from
 - **No generated images or illustrations.** Charts drawn from real data are the visuals.
 - **Check it against the rest of the site.** Put the Arena beside the Experience section; it should look like the same hand made both.
 
+### As built (2026-12-12)
+
+Decisions made while building, so the next change extends them instead of guessing:
+
+- **Files:** `src/Terminal.tsx` was replaced by `src/lab/` (see the file map). State lives in `Lab.tsx` itself rather than a separate hook; every skin renders the same components and only CSS differs. The terminal skins keep their `--t-*` variables; the Arena (`.term--arena`) maps the same variables to the site's tokens, so one stylesheet block serves all three.
+- **Imports with `.ts`:** `src/lab/engine.ts` imports `../quant.ts` with the extension so the Node test scripts can load it; `tsconfig.json` sets `allowImportingTsExtensions` for that.
+- **Demo rule and stars:** the game opens on the owner's demo (SMA 20/100 on the 2020 crash), which happens to earn all three stars there. Stars therefore only count once the visitor has picked or changed a rule themselves (family, preset, slider, Sandbox, `SMA`/`MOM`/`RULE` command, or a shared `#rule=` link). Until then the scoreboard says so in one line.
+- **When the race replays:** on entering the game, on a period change, on a family or preset click, and on `REPLAY`/Restart. Slider drags and Sandbox typing update the finished chart at once; replaying on every slider step was distracting. Scoreboard values follow the replay (before tax) and switch to the final after-tax result when it ends; stars are awarded only then.
+- **Keys:** 1 2 3 tabs; Space play/pause; ← → step 1% of the period; Home, End. They are ignored while focus is in an input, slider or button.
+- **Terminal commands added:** `RULE <code>`, `TAB PLAY|INSPECT|PROVE`, `REPLAY`, `THEME ARENA`. The header buttons dropped their F-key labels, which never had key bindings.
+- **localStorage keys:** `lab-theme` (`arena`, `ps`, `wt`; default `arena`), `lab-intro`, `lab-tour`, `lab-stars` (JSON per level), `lab-sandbox` (`open` once opened anyway).
+- **Rule language details:** `price` tokenizes as a function name; numbers like `1e3` are not supported; `==`, `&&` and friends get specific error messages; `not` over a comparison that hit NaN or Infinity is true, but days before warm-up are always cash.
+- **Tests:** `npm run test:quant` (engine), `npm run test:rules` (rule language: tables, equivalence with every preset on every level, an independent oracle, fuzzing), `npm run test:lab` (lab helpers equal the engine; Sandbox `sma(20) > sma(100)` earns exactly the preset's stars; the intro sells on the low's date).
+
 ### Carry-over rules
 
 Everything in sections 9 to 10 still applies: reduced motion, `inert` on hidden content, `data-*` for DOM-set state, and the honesty footer ("past data, not advice") stays in every skin. The lab is a full-screen overlay, so the one-screen-per-section height rule does not bind it, but check it at about 870px and 950px viewport height and at 375px wide. After each phase run `npm run test:quant` (and `npm run test:rules` once it exists) and `npm run build`.
@@ -365,7 +383,7 @@ Everything in sections 9 to 10 still applies: reduced motion, `inert` on hidden 
 
 ## 12. Verifying a change
 
-1. `npm run build` must pass (it runs `tsc`).
+1. `npm run build` must pass (it runs `tsc`). After touching Paper Hands, also `npm run test:quant`, `npm run test:rules` and `npm run test:lab`.
 2. Serve the build on the LAN with `npx vite preview --host 0.0.0.0` and open it in Chrome on the other machine; check every section in light and dark, expand one card per section, and scroll through all five sections with the wheel.
 3. Check overflow per panel in the console: `panel.scrollHeight - panel.clientHeight` should be 0 (under 40 is tolerated).
 4. Check no console errors and that `/varun_resume_aiqa.pdf` returns a real PDF.

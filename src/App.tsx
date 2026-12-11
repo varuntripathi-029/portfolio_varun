@@ -11,7 +11,7 @@ import { trackView } from './pulse'
 import Leadership from './pages/Leadership'
 import Pager, { type PagerSection } from './Pager'
 import Search from './Search'
-import Terminal from './Terminal'
+import Lab from './lab/Lab'
 import { accentAt } from './palette'
 
 const sections: PagerSection[] = [
@@ -228,6 +228,8 @@ export default function App() {
 
   useEffect(() => {
     const open = () => setLabOpen(true)
+    // a shared Sandbox link (#rule=...) opens Paper Hands straight away
+    if (window.location.hash.startsWith('#rule=')) setLabOpen(true)
     window.addEventListener('open-lab', open)
     return () => window.removeEventListener('open-lab', open)
   }, [])
@@ -258,7 +260,7 @@ export default function App() {
         </Routes>
       </main>
       <Search open={searchOpen} onClose={() => setSearchOpen(false)} />
-      <Terminal open={labOpen} onClose={() => setLabOpen(false)} />
+      <Lab open={labOpen} onClose={() => setLabOpen(false)} />
     </div>
   )
 }
