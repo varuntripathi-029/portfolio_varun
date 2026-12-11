@@ -227,6 +227,106 @@ An optional "game" reached from a collapsed card named **Paper Hands** (kicker "
 - **Learnability:** the lab opens already running a demo (SMA 20/100 on the 2020 crash). Everything has a clickable control; typing is optional and autocompletes. A plain-language verdict sentence sits under the numbers, a 3-step coach strip runs on first visit (`localStorage` key `lab-tour`), and after two misses in a period a hint appears that comes from the engine's own results.
 - **Honesty:** the footer lists every assumption and says "past data, not advice".
 
+## 9c2. Paper Hands redesign (planned, not built yet)
+
+Decided on 2026-12-11. This section is the plan; 9c describes what exists today. Update the status list below as each part ships, and move finished behavior into 9c.
+
+### Why
+
+The lab works and its numbers are tested, but a first-time visitor cannot tell what it is. It opens on nine panels, about twenty commands and finance shorthand (SMA, Sharpe, drawdown) all at once, buy-and-hold is an unnamed grey line, and the result is a sentence of text. The real lesson, that charges and tax eat the gains of active rules, sits in two table rows. The redesign keeps the engine and makes the game legible.
+
+- **Audience:** finance-curious developers. They will read a Sharpe ratio if it is explained once, want to see how the numbers are made, and enjoy poking at a rule. Recruiters are a secondary audience: the first screen must still make sense in ten seconds.
+- **Goal:** a visitor understands the question ("can my rule beat doing nothing after charges and tax?") without reading help, plays at least one period, and sees why they won or lost.
+- **Non-goals:** live market data, more asset classes, short selling, leverage, position sizing, accounts or leaderboards on a server.
+- **Anti-goals (a failure even if it works):** looks like a generic AI-built dashboard (see "Anti-slop rules" below); hides or bends the engine's honesty to make winning easier; motion or effects that carry no information; breaks `npm run test:quant`.
+
+### Approaches considered
+
+| | Approach | Trade-off |
+|---|---|---|
+| A | Add a game layer to the existing terminal: opponent, race replay, scoreboard, stars, Play / Inspect / Prove tabs | Lowest risk, keeps the terminal personality, engine untouched; still reads as a terminal first |
+| B | Full game shell: level map, prediction intro, plain-language rule cards, a skin in the site's own theme | Most approachable; more work; on its own it would drop the terminal look this audience likes |
+| C | Rules as code: a small, safe rule language typed and run live | Most impressive to developers and shows engineering depth; needs engine additions and new tests; a blank editor is a cold start |
+
+**Chosen: all three, in that order.** A first because it reshapes the information on screen without touching the engine. B second, as the default front door, with the terminal kept as a selectable skin over the same state, so nothing from A is thrown away. C last, as a Sandbox level. Each phase ships on its own and must leave the lab working.
+
+### Status
+
+- [ ] Phase A: game layer on the terminal
+- [ ] Phase B: Arena shell and level map
+- [ ] Phase C: Sandbox (rule language)
+
+### Shared model (all phases)
+
+- **One state, several views.** Period, rule, options, stars and tour state live in one place (a hook such as `useLab()` in `src/lab/`), and every skin reads it. Splitting `Terminal.tsx` into `src/lab/*` components is expected in Phase A.
+- **The opponent has a name.** Buy-and-hold is presented as **the Couch Potato**: it buys on day one and never touches it again. The Experience card already sets this up ("the opponent that never trades and never complains"). The technical label "buy-and-hold" stays in tables and tooltips. *Name is a builder's call that the owner can change; keep it in one constant.*
+- **Stars, three per period**, all computed by the existing engine, persisted in `localStorage` key `lab-stars` (wrapped in `readStore`/`writeStore`):
+  1. Beat the Couch Potato before charges and tax (`compare` with both options off).
+  2. Beat it after charges and tax (both options on). This is the real win.
+  3. Beat it after charges and tax with a smaller max drawdown.
+  Stars are only awarded from runs with the options they name, whatever the visible toggles say, so toggling costs off cannot fake a star.
+- **The engine is not changed in A or B.** Anything new is a pure function on top of `compare`, `run` and `windows`. Phase C adds a new module (below) and its own tests. `npm run test:quant` must stay green after every phase.
+
+### Phase A: game layer on the terminal
+
+Keep the terminal look (PS and WT themes, mono type, hairline panels). Change what is on screen and in what order.
+
+- **Three tabs replace the nine-panel wall.** Keyboard: 1, 2, 3. Default is Play. Single-key shortcuts here and in the replay (1 2 3, Space, arrows, End) only fire when focus is not in a text input, so typing a command never triggers them.
+  - **Play:** scoreboard, race chart, rule controls, period picker. Nothing else.
+  - **Inspect:** performance table, drawdown chart, trade blotter.
+  - **Prove:** rolling 3-year windows, framed as "Was that luck? The same rule, run on N other 3-year windows." Also the assumptions now in the footer, written out properly. This audience wants to check the engine; make that easy, not a footnote.
+- **Scoreboard at the top of Play.** Two names and two numbers: You (the rule label, for example `SMA 20/100`) and Couch Potato, final value after charges and tax, then one line: "won by Rs X" or "lost by Rs X". Gains use the theme's green with a ▲, losses red with a ▼; never color alone.
+- **Cost waterfall under the scoreboard.** Three horizontal bars for the rule: final value before costs, after charges, after charges and tax, each from a real `compare` run with those options. Label the drops "charges" and "tax". The drops will not equal the charges and tax columns exactly, because costs compound through later trades; say so in the tooltip rather than fudging.
+- **Race replay.** When the rule or period changes, both equity lines draw forward from the first day to the last over about 6 to 8 seconds, with a date readout and the two running values. BUY and SELL markers appear as the line reaches them. On each SELL that paid tax, a small mono receipt ("tax Rs 12,340") lifts off the line and fades. Controls: play/pause (Space), scrub by dragging or with the arrow keys, skip to end (End). The replay only animates the reveal; numbers come straight from the run, never interpolated guesses. `prefers-reduced-motion`: show the finished chart at once, with no receipts animation.
+- **Rule controls get a plain-language line.** Keep `SMA 20/100` visible. Under it, generated from the parameters: "Hold the index while its 20-day average is above its 100-day average." Momentum: "Hold while the price is above where it was 120 trading days ago." Slider labels stay technical (fast, slow, lookback) with that sentence updating live.
+- **Stars per period** show next to each period in the picker and as a small row under the scoreboard. Earning one gets a short, quiet line in the message bar ("Star 2 on the 2020 crash: beat the Couch Potato after tax"). No popups.
+- **The command line stays** as the expert path and gains `TAB PLAY|INSPECT|PROVE` and `REPLAY`. Everything a command does must also have a visible control.
+- **Coach strip:** rewrite its three steps for the new layout (pick a rule, watch the race, read why you won or lost). It still runs once (`lab-tour`).
+
+### Phase B: Arena shell and level map
+
+The lab opens into the **Arena** skin by default. The terminal becomes a "Pro view" toggle (and `THEME PS|WT|ARENA`), over the same state. The choice persists in `lab-theme`.
+
+- **Arena look:** the site's own system, not a new one. Dark or light following the site toggle, the neutrals and accent tokens in `styles.css`, `--radius` / `--radius-sm`, Inter for text, JetBrains Mono for every number, Fraunces only for the two scoreboard names. Gains `--c-emerald`, losses `--c-vermilion`, the Couch Potato line `--ink-soft`. Outlined cards like the rest of the site.
+- **Level map** as the first screen after the intro: the four periods (`LEVELS`) in order, Crash, Bull, Sideways, Full, each with its one-line story, its date range, a small sparkline of the real index over that period, and its stars. All four are open from the start; nothing is locked except the Sandbox (Phase C).
+- **Prediction intro (first visit only, skippable).** One question before any chart: "February to March 2020: the index fell X% in about a month. You are fully invested. Do you sell, or hold?" with two buttons. X is computed from `nifty50.json`, never typed in: highest close in January and February 2020 to the lowest close in March 2020 (about 38% in the current file). The question is posed at that March low. Both paths start invested from the crash level's first day (2019-10-01) and end on its last (2021-03-31): "Sell" exits at the close of the low and stays in cash, "Hold" stays in. Both are custom signal arrays passed to the existing `run` with charges and tax on. The answer is revealed with the real line and the two final values, then it hands over to the level map. Store completion in `lab-intro`.
+- **Rule cards** replace the preset chips in the Arena: one card per family (Trend follower = SMA crossover, Momentum = MOM), each with its plain-language sentence, a tiny glyph drawn from the real data, and the technical label underneath. Presets become positions on the card's sliders.
+- **Play / Inspect / Prove** carry over from Phase A unchanged, restyled.
+- **Share line:** on Play, a "Copy result" button that copies one plain sentence and the page URL ("SMA 20/100 beat buy-and-hold in the 2020 crash by Rs 1.2L after charges and tax."). Text only; no generated images.
+- **Small screens:** below 1000px the Arena stacks to one column: scoreboard, race chart, rule card, period picker. The terminal skin may stay desktop-first; offer the Arena on small screens.
+
+### Phase C: Sandbox (rules as code)
+
+A fifth entry on the level map. It unlocks after the visitor earns any three stars, with a visible "open it anyway" link so a developer who came for it is never blocked.
+
+- **The language, in full.** Expressions over the daily price series that produce true (be invested) or false (be in cash):
+  - values: `price`, `sma(n)`, `ema(n)`, `high(n)` (highest close of the last n days), `low(n)`, `ret(n)` (return over the last n days, as a fraction), number literals, `%` suffix allowed on literals (`5%` is 0.05)
+  - arithmetic `+ - * /`, comparisons `> < >= <=`, logic `and or not`, parentheses
+  - `n` is an integer from 2 to 500
+  - examples: `sma(20) > sma(100)`, `ret(120) > 0`, `price > high(250) * 0.9 and sma(50) > sma(200)`
+- **Implementation:** a new pure module, `src/ruleLang.ts`: a hand-written tokenizer and recursive-descent parser to an AST, and a compiler from the AST to `boolean[]` over a price array, fed into the existing `run`. **No `eval`, no `new Function`, no dynamic import.** Limits: 200 characters, 12 indicator calls. While an indicator does not yet have n days of data the expression is false (stay in cash), matching how `signals` warms up today.
+- **Errors** point at the character: a caret under the problem and a plain message ("sma needs a number of days, like sma(50)"). The last valid rule keeps running while the user types.
+- **Editor:** a single-line mono input with syntax coloring from the tokenizer, autocomplete for the six functions, and the plain-language sentence generated from the AST under it. The Sandbox runs on any period and shows the same Play / Inspect / Prove tabs.
+- **Tests (`scripts/test-rulelang.mjs`, wired as `npm run test:rules`):** parser accepts and rejects a table of inputs with the expected error positions; `sma(f) > sma(s)` produces exactly the same signals as the SMA preset, and `ret(k) > 0` the same as MOM k, over every level; random expression fuzzing never throws outside the parser's own error type; limits are enforced.
+- **Share:** the rule can be put in the URL hash (`#rule=...`, URL-encoded) so a link opens the Sandbox with it filled in. Parsing a shared rule goes through the same parser and limits.
+
+### Anti-slop rules (apply to every phase)
+
+The lab must look made by a person with taste, for this site, not assembled from defaults.
+
+- **Use the site's tokens and type.** No new palette. No gradients, glassmorphism, blurred blobs, glows, neon, or purple. Terminal skins keep the real PowerShell and Campbell colors from 9c.
+- **No emoji anywhere in the UI.** The only glyphs are ▲ ▼ and the star, drawn as one consistent shape.
+- **No decorative motion.** Every animation shows something true (the race, a receipt, a value changing). No confetti, bounces, springs, shimmer loaders or parallax. Use `--ease` and the existing durations. Respect reduced motion everywhere.
+- **No invented numbers.** Every figure on screen comes from the engine or the data file, including the intro's crash percentage and the sparklines. No placeholder stats.
+- **Copy is specific and plain.** Name the period, the rule, the rupee amount. Never: "unlock", "supercharge", "seamless", "level up your", "dive in", "journey", "powered by AI", or exclamation marks. Losing is stated calmly ("lost by Rs 90,120; tax was Rs 62,340 of it").
+- **Hierarchy through type and space, not boxes.** No card inside card inside card, no badge on everything, no icon next to every heading, no stock icon pack.
+- **No generated images or illustrations.** Charts drawn from real data are the visuals.
+- **Check it against the rest of the site.** Put the Arena beside the Experience section; it should look like the same hand made both.
+
+### Carry-over rules
+
+Everything in sections 9 to 10 still applies: reduced motion, `inert` on hidden content, `data-*` for DOM-set state, and the honesty footer ("past data, not advice") stays in every skin. The lab is a full-screen overlay, so the one-screen-per-section height rule does not bind it, but check it at about 870px and 950px viewport height and at 375px wide. After each phase run `npm run test:quant` (and `npm run test:rules` once it exists) and `npm run build`.
+
 ## 9d. Toggles, motion and card size
 
 - Every expand toggle (cards, tiles, timeline rows) is the shared `WheelToggle`: on hover the circle rolls left half a turn and a label ("Expand" or "Collapse") opens where it was. The roll is a transform, so the card's layout never shifts, and the label never appears on touch devices.
