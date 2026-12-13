@@ -31,6 +31,7 @@ const DEFAULT_RULE: Rule = PRESETS[1].rule
 const DEFAULT_CODE = 'sma(50) > sma(200) and ret(20) > 0'
 const DONE = Number.MAX_SAFE_INTEGER
 const REPLAY_MS = 7000
+const MONTH = 21 // trading days in one step of the timeline
 const TABS: { id: Tab; label: string }[] = [
   { id: 'play', label: 'Play' },
   { id: 'inspect', label: 'Inspect' },
@@ -109,7 +110,8 @@ const ruleFromHash = (): string | null => {
   }
 }
 
-// Draws the race from the first day to the last. `key` restarts it; DONE means fully drawn.
+// Draws the race from the first day to the last. Nothing moves until the player asks: `key` puts
+// the timeline back at day one, paused. DONE means fully drawn.
 function useReplay(n: number, key: number) {
   const [progress, setProgress] = useState(DONE)
   const [playing, setPlaying] = useState(false)
@@ -118,14 +120,9 @@ function useReplay(n: number, key: number) {
 
   useEffect(() => {
     if (key === 0) return
-    if (reducedMotion()) {
-      setProgress(DONE)
-      setPlaying(false)
-      return
-    }
     pRef.current = 0
     setProgress(0)
-    setPlaying(true)
+    setPlaying(false)
   }, [key])
 
   useEffect(() => {
@@ -148,7 +145,7 @@ function useReplay(n: number, key: number) {
     }
     id = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(id)
-  }, [playing, n, key])
+  }, [playing, n])
 
   const scrub = useCallback(
     (i: number) => {
@@ -157,7 +154,13 @@ function useReplay(n: number, key: number) {
     },
     [n],
   )
-  return { progress, playing, setPlaying, scrub, finish: () => scrub(DONE) }
+  // With reduced motion, Play jumps to the end instead of animating.
+  const toggle = () => {
+    if (!playing && reducedMotion()) scrub(DONE)
+    else setPlaying((p) => !p)
+  }
+  const step = (by: number) => scrub(Math.min(pRef.current, n - 1) + by)
+  return { progress, playing, toggle, step, scrub, finish: () => scrub(DONE) }
 }
 
 export default function Lab({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -219,7 +222,7 @@ export default function Lab({ open, onClose }: { open: boolean; onClose: () => v
     setScreen('game')
   }, [open])
 
-  // Entering the game: start the race, and run the coach strip once.
+  // Entering the game: put the race at day one (paused), and run the coach strip once.
   useEffect(() => {
     if (!open || !series || !inGame) return
     replay()
@@ -439,16 +442,15 @@ export default function Lab({ open, onClose }: { open: boolean; onClose: () => v
       if (e.key === '1' || e.key === '2' || e.key === '3') {
         setTab(TABS[Number(e.key) - 1].id)
       } else if (tab === 'play' && n > 1) {
-        const step = Math.max(1, Math.round(n / 100))
         if (e.key === ' ') {
           e.preventDefault()
-          rp.setPlaying((p) => !p)
+          rp.toggle()
         } else if (e.key === 'ArrowRight') {
           e.preventDefault()
-          rp.scrub(Math.min(at, n - 1) + step)
+          rp.step(MONTH)
         } else if (e.key === 'ArrowLeft') {
           e.preventDefault()
-          rp.scrub(Math.min(at, n - 1) - step)
+          rp.step(-MONTH)
         } else if (e.key === 'End') {
           e.preventDefault()
           rp.finish()
@@ -487,7 +489,7 @@ export default function Lab({ open, onClose }: { open: boolean; onClose: () => v
     terminal
       ? 'Pick a rule. Click a family and drag its sliders, or type SMA 20 100 in the command line.'
       : 'Pick a rule. Choose a family, then drag its sliders or click a preset.',
-    'Watch the race. Your line against the Couch Potato, who never sells. Each ▼ is a sale, billed for charges and tax. Space pauses; drag to scrub.',
+    'Move through the race when you are ready: press Play, or step forward a month at a time. Your line runs against the Couch Potato, who never sells. Each ▼ is a sale, billed for charges and tax.',
     'Read the scoreboard. Winning after charges and tax is star two. Inspect and Prove (keys 2 and 3) show why.',
   ]
 
@@ -526,7 +528,8 @@ export default function Lab({ open, onClose }: { open: boolean; onClose: () => v
         </>
       ) : (
         <p className="score-result t-c-dim">
-          {day(cmp.dates[at])}, values before tax. {rp.playing ? 'Space pauses.' : 'Paused. Space resumes, End skips.'}
+          {day(cmp.dates[at])}, values before tax.{' '}
+          {rp.playing ? 'Space pauses.' : at === 0 ? 'The race waits for you: press Play or step forward a month.' : 'Paused. Play or step on when you are ready.'}
         </p>
       )}
       {hint && finished && <p className="t-hint">Hint: {hint}</p>}
@@ -534,7 +537,8 @@ export default function Lab({ open, onClose }: { open: boolean; onClose: () => v
       <div className="score-foot">
         <StarRow stars={book[levelId]} />
         <span className="t-c-dim">
-          attempts {att?.n ?? 0} · best {att?.best != null ? `${att.best >= 0 ? '+' : '-'}${inr(Math.abs(att.best))}` : 'n/a'}
+          attempts {att?.n ?? 0}
+          {finished && att?.best != null ? ` · best ${att.best >= 0 ? '+' : '-'}${inr(Math.abs(att.best))}` : ''}
         </span>
         <button type="button" className="lab-link" onClick={shareResult} disabled={!finished}>
           Copy result
@@ -685,10 +689,16 @@ export default function Lab({ open, onClose }: { open: boolean; onClose: () => v
         <h3 id="race-h">
           THE RACE · start {lakh(START_CAPITAL)} · {day(cmp.dates[0])} to {day(cmp.dates[n - 1])}
         </h3>
-        <RaceChart cmp={cmp} progress={at} playing={rp.playing} ruleName={ruleName} onScrub={rp.scrub} />
+        <RaceChart cmp={cmp} progress={at} playing={rp.playing} waiting={at === 0 && !rp.playing} ruleName={ruleName} onScrub={rp.scrub} />
         <div className="race-ctl">
-          <button type="button" onClick={() => rp.setPlaying((p) => !p)}>
-            {rp.playing ? 'Pause' : finished ? 'Play again' : 'Play'}
+          <button type="button" className="race-play" onClick={rp.toggle}>
+            {rp.playing ? 'Pause' : finished ? 'Play again' : at === 0 ? 'Play' : 'Resume'}
+          </button>
+          <button type="button" onClick={() => rp.step(-MONTH)} disabled={at === 0}>
+            − 1 month
+          </button>
+          <button type="button" onClick={() => rp.step(MONTH)} disabled={finished}>
+            + 1 month
           </button>
           <button type="button" onClick={replay}>
             Restart
@@ -696,12 +706,16 @@ export default function Lab({ open, onClose }: { open: boolean; onClose: () => v
           <button type="button" onClick={rp.finish} disabled={finished}>
             Skip to end
           </button>
-          <span className="t-c-dim">Space play/pause · ← → step · End skip</span>
+          <span className="t-c-dim">Space play/pause · ← → one month · End skip</span>
         </div>
       </section>
       <section className="t-panel lab-wf" aria-labelledby="wf-h">
         <h3 id="wf-h">WHERE THE MONEY WENT</h3>
-        <WaterfallBars w={wf} />
+        {finished ? (
+          <WaterfallBars w={wf} />
+        ) : (
+          <p className="t-note">Reach the end of the race to see what charges and tax took from your result.</p>
+        )}
       </section>
     </div>
   )

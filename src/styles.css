@@ -2917,6 +2917,23 @@ h3,
   color: var(--t-rule);
 }
 
+.t-wait {
+  fill: var(--t-dim);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.race-ctl .race-play {
+  border-color: var(--t-fg);
+  background: var(--t-fg);
+  color: var(--t-bg);
+}
+
+.race-ctl .race-play:hover:not(:disabled) {
+  background: transparent;
+  color: var(--t-fg);
+}
+
 .t-receipt {
   fill: var(--t-red);
   font-family: var(--font-mono);

@@ -9,12 +9,14 @@ export function RaceChart({
   cmp,
   progress,
   playing,
+  waiting,
   ruleName,
   onScrub,
 }: {
   cmp: Comparison
   progress: number
   playing: boolean
+  waiting: boolean
   ruleName: string
   onScrub: (i: number) => void
 }) {
@@ -128,6 +130,11 @@ export function RaceChart({
           )
         })}
         {end < n - 1 && <line x1={x(end)} x2={x(end)} y1={T} y2={H - B} className="t-cursor" />}
+        {waiting && (
+          <text x={(L + W - R) / 2} y={(T + H - B) / 2} textAnchor="middle" className="t-wait">
+            Day one, {fmtDate(cmp.dates[0])}. Press Play or step forward when you are ready.
+          </text>
+        )}
         {shown !== null && (
           <g>
             {shown !== end && <line x1={x(shown)} x2={x(shown)} y1={T} y2={H - B} className="t-cursor" />}
