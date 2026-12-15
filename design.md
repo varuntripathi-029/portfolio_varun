@@ -137,23 +137,48 @@ Expandable white cards tint toward their accent on hover and when open: 8% in li
 
 ## 7. Typography
 
-Each family has one job. Do not use a family outside its role.
+**The type system lives in one block at the end of `src/styles.css` ("TYPE SYSTEM"), with tokens in its own `:root`.** It was rebuilt on 2026-12-15 because three earlier passes had stacked up: the site was using 28 font sizes, 10 weights and 17 letter-spacings, and some page titles (26px) were smaller than the tile titles under them (28px). Older type declarations higher in the file are now overridden by it. **Add or change type only in that block and only through its tokens**, never in a component's own rule.
+
+### One job per family
 
 | Role | Family | Used for |
 |---|---|---|
-| Titles that grab | **Bricolage Grotesque** 600 to 800 (variable: opsz, wdth) | Tile titles, card titles, timeline titles, blog chapter headings and post title, big numbers. Condensed to wdth 86 in narrow tiles, 92 to 94 elsewhere |
-| Page titles and voice | **Fraunces** (variable: opsz, wght, SOFT 100, WONK 1, with italics) | Hero headline, page titles, and the italic one-line teaser under every title |
-| Reading | **Fraunces** roman (SOFT 50, WONK 0) | Summaries, expanded card bodies, timeline lines, blog prose, page intros |
-| Small UI | **Inter** 400 to 600 | Nav, buttons, forms, small notes |
-| Facts | **JetBrains Mono** 400 and 500 | Tile chips, dates, kickers, badges, stack lists, skill and reel chips, chapter numbers |
-| Voice | **Caveat** 500 and 600 | The greeting and the small scribble beside the portrait, and the one `.aside` line. One or two uses per page at most |
+| Page headlines (on the open canvas) | **Fraunces** 560, SOFT 100, WONK 1 | The hero line, page titles (`.page-head h1`), the admin title. Never inside a box |
+| Titles inside a box | **Bricolage Grotesque** 700 (h4 650), wdth 94 (86 in narrow tiles) | Card titles, tile titles, the Now banner, timeline items, organiser names, write-up chapters and title, search result titles, the game's names and headings |
+| Big numbers | **Bricolage Grotesque** 800, wdth 90 | Tile figures, admin counts, the write-up drop cap |
+| Teaser | **Fraunces italic**, SOFT 100, WONK 1 | The one line under a title (tiles, cards, the Now banner, a write-up's subtitle, the Paper Hands aside, the photo caption) |
+| Reading | **Fraunces roman**, SOFT 50, WONK 0 | Summaries, card bodies, timeline lines, page intros, the hero intro, write-up prose |
+| Interface | **Inter** 400/500/600 | Navigation, buttons, link pills, form labels and small print |
+| Facts | **JetBrains Mono** 400/500 | Dates, kickers, chips, stacks, captions, counters, keyboard keys |
+| Voice | **Caveat** 600 | Only the hero greeting and the scribble beside the portrait. The Paper Hands aside used to be a third Caveat line; it is a teaser now |
 
-- **Hierarchy by contrast, not size.** A title is a bold grotesque, its teaser is an italic serif, the body is an upright serif and the facts are mono. Four clearly different textures make the order of reading obvious without making anything bigger.
-- **Why this pairing:** Bricolage has an ink-trap quirkiness that suits the earth palette; Fraunces is warm and bookish; together they read as editorial, not as another sans-serif template. Inter is kept small and functional.
-- **Reading comfort:** prose is 17 to 18px at line-height 1.62 to 1.68, under about 68ch, with `text-wrap: pretty`; headings use `text-wrap: balance`. Numbers in prose stay lining (not old-style) so they scan as numbers.
-- **Chapters:** blog sections are numbered with a mono counter (`01`, `02`...) above a Bricolage heading, and the first paragraph has a drop cap. The counter is CSS only.
-- Uppercase appears only on tile chips (mono, tracked). Do not add more uppercase labels.
-- Bricolage is no longer limited to the hackathon organiser name, but keep it to titles and numbers; never set paragraphs in it.
+The rule of thumb: **Fraunces upright on the canvas, Bricolage inside boxes.** A write-up's title is Bricolage because it sits inside its colored header tile.
+
+### One scale
+
+| Token | px | Role |
+|---|---|---|
+| `--fs-caps` | 11 | mono uppercase chips and counters, tracked +0.06em |
+| `--fs-mono` | 12.5 | every other mono text |
+| `--fs-fine` | 13 | Inter small print, secondary nav |
+| `--fs-ui` | 14 | Inter interface text (500), labels (600) |
+| `--fs-teaser` | 15 | teaser under an h3 |
+| `--fs-teaser-lg` / `--fs-read` | 17 | teaser under an h2 / reading text |
+| `--fs-read-long` | 18 | hero intro and write-up prose |
+| `--fs-h4` | 17 | timeline items, organiser names, search results (650) |
+| `--fs-h3` | 21 | every card title and narrow tile title |
+| `--fs-h2` | 27 | wide tile titles, the Now banner, chapters, the game reveal |
+| `--fs-h1` | 32 | page titles and the hero line (28 under 1250px, 26 under 760px) |
+| `--fs-display` | 40 | a write-up's title (36, then 30) |
+| `--fs-num` | 34 | big numbers (28 in narrow tiles) |
+
+- **Hierarchy:** page title (32) > wide tile title (27) > card title (21) > item title (17). A teaser is sized to its title (15 under 21, 17 under 27). If a new element does not fit a token, it is probably a new role: add a token here first.
+- **Letter-spacing:** h1 -0.02em, h2 -0.025em, h3 -0.02em, h4 -0.01em, big numbers -0.03em, uppercase chips +0.06em, everything else 0.
+- **Line-height:** titles 1.12 (h4 1.25), teasers 1.4, reading 1.62 (write-ups 1.68).
+- **Uppercase** only on mono chips, kickers in the game and the write-up chapter counters.
+- **Reading comfort:** prose under about 68ch, `text-wrap: pretty`; titles use `text-wrap: balance`. Numbers in prose stay lining.
+- **Chapters:** blog sections are numbered with a mono counter (`01`, `02`...) above a Bricolage heading, and the first paragraph has a Bricolage drop cap.
+- **Checked after the rebuild:** every pager section still fits one screen at 1366x870 and 1280x950 (no panel overflow), and the hero, page titles, tiles, a write-up, search and Paper Hands were looked at in light, dark and at 375px.
 
 ### Copy voice
 Direct and a little dry. Numbers stay exact, the jokes sit in the framing, never in the facts. Examples already in the site: "886+ sources, one deterministic score, zero vibes", "Your laptop does the coding. Your phone holds the leash." Keep claims true: do not invent results, and never turn a figure into a rounder one for the sake of a line.

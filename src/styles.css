@@ -3784,3 +3784,397 @@ h2.card-title-sm {
 .exp-grid .hero {
   align-items: flex-start;
 }
+
+/* =============================================================================================
+   TYPE SYSTEM: the single source of truth for type. It sits last so it wins over the older passes
+   above. Add or change type here, through the tokens, never in a component block.
+
+   One job per family:
+     Fraunces (display)   page-level headlines on the open canvas: the hero line and page titles
+     Bricolage (poster)   titles inside a box: cards, tiles, timeline items, chapters, big numbers
+     Fraunces italic      the one-line teaser under a title
+     Fraunces roman       anything meant to be read
+     Inter (body)         interface: navigation, buttons, forms, labels, small notes
+     JetBrains Mono       facts: dates, kickers, chips, stacks, captions, counters
+     Caveat (hand)        the hero greeting and the scribble beside the portrait, nowhere else
+
+   One scale (px): 11 · 12.5 · 13 · 14 · 15 · 17 · 18 · 21 · 27 · 32 · 40
+   ============================================================================================= */
+
+:root {
+  --fs-caps: 11px; /* mono, uppercase chips only */
+  --fs-mono: 12.5px; /* every other mono text */
+  --fs-fine: 13px; /* Inter small print */
+  --fs-ui: 14px; /* Inter interface text */
+  --fs-teaser: 15px; /* italic teaser under an h3 */
+  --fs-teaser-lg: 17px; /* italic teaser under an h2 */
+  --fs-read: 17px; /* reading text */
+  --fs-read-long: 18px; /* long-form reading (write-ups, hero intro) */
+  --fs-h4: 17px; /* list and timeline item titles */
+  --fs-h3: 21px; /* card titles, narrow tile titles */
+  --fs-h2: 27px; /* wide tile titles, chapter headings */
+  --fs-h1: 32px; /* page titles and the hero line */
+  --fs-display: 40px; /* a write-up's title */
+  --fs-num: 34px; /* big numbers in tiles */
+  --lh-tight: 1.12;
+  --lh-title: 1.25;
+  --lh-teaser: 1.4;
+  --lh-read: 1.62;
+  --track-h1: -0.02em;
+  --track-h2: -0.025em;
+  --track-h3: -0.02em;
+  --track-h4: -0.01em;
+  --track-caps: 0.06em;
+}
+
+@media (max-width: 1250px) {
+  :root {
+    --fs-h1: 28px;
+    --fs-display: 36px;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --fs-h1: 26px;
+    --fs-h2: 23px;
+    --fs-h3: 19px;
+    --fs-display: 30px;
+    --fs-num: 28px;
+    --fs-read-long: 17px;
+  }
+}
+
+/* -- page-level headlines: Fraunces display ------------------------------------------------- */
+.hero h1,
+.exp-grid .hero h1,
+.page-head h1,
+.pager-panel .page-head h1,
+.adm-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  font-weight: 560;
+  font-style: normal;
+  line-height: 1.16;
+  letter-spacing: var(--track-h1);
+  font-variation-settings: 'SOFT' 100, 'WONK' 1;
+  text-wrap: balance;
+}
+
+/* -- titles inside a box: Bricolage --------------------------------------------------------- */
+.card-title,
+.card-title-sm,
+h2.card-title-sm,
+.links-card .card-title,
+.banner-title,
+.banner h1,
+.banner h2,
+.now h2,
+.post-section h2,
+.tl-title,
+.org-name,
+.hit-title,
+.phg-name,
+.phg-title,
+.phg-reveal h2 {
+  font-family: var(--font-poster);
+  font-weight: 700;
+  font-style: normal;
+  font-variation-settings: 'wdth' 94;
+  text-wrap: balance;
+}
+
+/* h3: every card title and every narrow tile title */
+.card-title,
+.card-title-sm,
+h2.card-title-sm,
+.links-card .card-title,
+.tiles-3 .mason-item[data-span='2'] > .mason-inner > .banner .banner-title,
+.tiles-3.hack .mason-item[data-span='2'] > .mason-inner > .banner .banner-title,
+.phg-name {
+  font-size: var(--fs-h3);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--track-h3);
+}
+
+/* h2: wide tile titles, the Now banner and write-up chapters */
+.banner-title,
+.banner h2,
+.now h2,
+.post-section h2,
+.phg-reveal h2 {
+  font-size: var(--fs-h2);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--track-h2);
+}
+
+.tiles-3 .mason-item[data-span='2'] > .mason-inner > .banner .banner-title,
+.tiles-3.hack .mason-item[data-span='2'] > .mason-inner > .banner .banner-title {
+  font-variation-settings: 'wdth' 86;
+}
+
+/* h4: timeline items, organiser names, search results */
+.tl-title,
+.org-name,
+.tiles-3.hack .mason-item[data-span='2'] > .mason-inner > .banner .org-name,
+.hit-title,
+.phg-title {
+  font-size: var(--fs-h4);
+  font-weight: 650; /* a step lighter than h3 and h2, so small titles do not shout or wrap */
+  line-height: var(--lh-title);
+  letter-spacing: var(--track-h4);
+}
+
+/* a write-up's title is the one display-size title in a box */
+.post-head h1,
+.banner.post-head h1 {
+  font-size: var(--fs-display);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  font-variation-settings: 'wdth' 92;
+}
+
+/* big numbers */
+.art-value,
+.pass-value,
+.ph .art-value,
+.adm-n {
+  font-family: var(--font-poster);
+  font-size: var(--fs-num);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variation-settings: 'wdth' 90;
+}
+
+.tiles-3 .art-value {
+  font-size: calc(var(--fs-num) - 6px);
+}
+
+.post-section:first-child p:first-of-type::first-letter {
+  font-family: var(--font-poster);
+  font-weight: 800;
+}
+
+/* -- the teaser under a title: Fraunces italic, sized to its title --------------------------- */
+.banner-teaser,
+.card-teaser,
+.post-head p,
+.now > p,
+.aside,
+.phg-events,
+.photo-frame figcaption {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  line-height: var(--lh-teaser);
+  letter-spacing: 0;
+  font-variation-settings: 'SOFT' 100, 'WONK' 1;
+  text-wrap: pretty;
+}
+
+.card-teaser,
+.aside,
+.phg-events,
+.tiles-3 .mason-item[data-span='2'] > .mason-inner > .banner .banner-teaser,
+.tiles-3.hack .mason-item[data-span='2'] > .mason-inner > .banner .banner-teaser {
+  font-size: var(--fs-teaser);
+}
+
+.banner-teaser,
+.now > p,
+.photo-frame figcaption {
+  font-size: var(--fs-teaser-lg);
+}
+
+.post-head p {
+  font-size: 20px;
+}
+
+/* the aside used to be a third handwriting line; it is a quiet teaser now */
+.aside {
+  margin-top: 10px;
+  color: var(--ink-soft) !important;
+}
+
+/* -- reading: Fraunces roman --------------------------------------------------------------- */
+.banner-summary,
+.expand-body p:not(.aside),
+.tl-body p,
+.page-head p,
+.banner-list li,
+.post-section p,
+.lede,
+.exp-grid .hero .lede,
+.phg-lede,
+.phg-notes,
+.intro-lede {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: var(--lh-read);
+  font-variation-settings: 'SOFT' 50, 'WONK' 0;
+  text-wrap: pretty;
+}
+
+.banner-summary,
+.expand-body p:not(.aside),
+.tl-body p,
+.page-head p,
+.banner-list li,
+.phg-lede,
+.phg-notes {
+  font-size: var(--fs-read);
+}
+
+.post-section p,
+.lede,
+.exp-grid .hero .lede {
+  font-size: var(--fs-read-long);
+}
+
+.post-section p {
+  line-height: 1.68;
+}
+
+/* -- interface: Inter ---------------------------------------------------------------------- */
+.nav-link,
+.nav-links a,
+.nav-links button,
+.pill-btn,
+.ghost-btn,
+.text-link,
+.link-pills a,
+.back,
+.search-trigger,
+.theme-toggle,
+.adm-scope button,
+.phg-btn {
+  font-family: var(--font-body);
+  font-size: var(--fs-ui);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.nav-links a,
+.nav-links button,
+.search-trigger,
+.theme-toggle {
+  font-size: var(--fs-fine);
+  font-weight: 400;
+}
+
+.nav-link {
+  font-size: var(--fs-ui);
+  font-weight: 500;
+}
+
+/* labels: a short name for a group or a field */
+.sub-label,
+.skill-row dt,
+.link-label {
+  font-family: var(--font-body);
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.panel,
+.tile-art ul,
+.flow-node,
+.hit-text,
+.search-empty p,
+.search-empty-note {
+  font-family: var(--font-body);
+  font-size: var(--fs-ui);
+}
+
+.sub-fine,
+.sub-msg,
+.sub-thanks,
+.search-foot,
+.adm-l,
+.adm-empty,
+.adm-fine,
+.phg-small,
+.phg-note {
+  font-family: var(--font-body);
+  font-size: var(--fs-fine);
+  font-weight: 400;
+}
+
+/* -- facts: JetBrains Mono ----------------------------------------------------------------- */
+.card-kicker,
+.badge,
+.tl-meta,
+.link-note,
+.panel-label,
+.art-label,
+.art-caption,
+.ph-label,
+.org-foot,
+.skill-chip,
+.reel-chip,
+.now-list li,
+.panel li,
+.panel ul,
+.ph li,
+.hit-meta,
+.toggle-label,
+.adm-rows,
+.adm-reset,
+.phg-record,
+.phg-readout,
+.phg-log {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.skill-chip,
+.reel-chip,
+.badge,
+.now-list li {
+  font-weight: 500;
+}
+
+kbd,
+.search-trigger kbd {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caps);
+}
+
+/* uppercase lives only on chips and section counters */
+.chip,
+.banner .chip,
+.hit-section,
+.phg-kicker,
+.phg-stats dt,
+.post-section h2::before {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caps);
+  font-weight: 500;
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+}
+
+/* -- voice: Caveat, the hero only ---------------------------------------------------------- */
+.hello,
+.exp-grid .hello {
+  font-family: var(--font-hand);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.scribble,
+.exp-grid .portrait .scribble {
+  font-family: var(--font-hand);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.05;
+}
