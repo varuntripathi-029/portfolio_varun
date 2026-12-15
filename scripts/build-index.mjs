@@ -35,8 +35,8 @@ for (const s of data.skills) {
 add(
   '/',
   'Experience',
-  'Paper Hands (quant lab)',
-  'Paper Hands is a quant backtest terminal on 13 years of real Nifty 50 index-fund prices. Pick a trading rule, run it, and see whether it beats buy-and-hold after charges and capital-gains tax. Sharpe ratio, drawdown, volatility, rolling-window win rates, trade blotter. Finance, trading, backtesting, quant, simulation, game.',
+  'Paper Hands (game)',
+  'Paper Hands is a game on real Nifty 50 index-fund prices: two years picked at random with the year hidden. You start invested and move one month at a time, choosing to hold or sell, with every trade billed for charges and capital-gains tax by the law of its date. At the end the year is revealed and you are scored against buy-and-hold. Finance, investing, panic selling, market crash, simulation, game.',
   { target: 'paper-hands' },
 )
 

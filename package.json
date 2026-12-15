@@ -10,7 +10,6 @@
     "index": "node scripts/build-index.mjs",
     "data": "node scripts/fetch-nifty.mjs",
     "test:quant": "node scripts/test-quant.mjs",
-    "test:rules": "node scripts/test-rulelang.mjs",
     "test:lab": "node scripts/test-lab.mjs"
   },
   "dependencies": {

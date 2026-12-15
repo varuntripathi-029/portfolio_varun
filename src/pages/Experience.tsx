@@ -100,18 +100,18 @@ export default function Experience() {
         <ExpandCard
           kicker="or play"
           title="Paper Hands"
-          teaser="Can your trading rule beat doing nothing?"
+          teaser="Would you hold?"
           accent={accentAt(1)}
         >
           <p>
-            Most trading rules look brilliant in a spreadsheet and fall apart at the till, where every trade is billed for
-            charges and, if you sold inside a year, short-term capital-gains tax. Paper Hands runs your rule on 13 years of real Nifty 50
-            index-fund prices, 2013 to 2026, and bills it exactly that way. Then it sets the result against the opponent
-            that never trades and never complains: buy and hold.
+            Two years of the real Nifty 50, picked at random, with the year hidden. You start with ₹10 lakh invested and move one
+            month at a time, deciding each time whether to hold or sell and wait it out. Every trade is billed for charges and tax
+            the way it would have been on that date. At the end the year is revealed, and you find out whether you beat the
+            Couch Potato, who bought on day one and never sold.
           </p>
-          <p className="aside">Your opponent has no strategy, no analyst team and no excuses.</p>
+          <p className="aside">Paper hands: selling the moment it gets scary.</p>
           <button type="button" className="pill-btn" onClick={() => window.dispatchEvent(new CustomEvent('open-lab'))}>
-            Enter the arena
+            Play
           </button>
         </ExpandCard>
       </div>
